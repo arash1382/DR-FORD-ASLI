@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+  <rect width="640" height="640" fill="#101411"/>
+  <rect x="24" y="24" width="592" height="592" fill="none" stroke="#171B18" stroke-width="2"/>
+  <line x1="24" y1="24" x2="56" y2="24" stroke="#B7FF00" stroke-width="3"/>
+  <line x1="24" y1="24" x2="24" y2="56" stroke="#B7FF00" stroke-width="3"/>
+  <line x1="616" y1="24" x2="584" y2="24" stroke="#B7FF00" stroke-width="3"/>
+  <line x1="616" y1="24" x2="616" y2="56" stroke="#B7FF00" stroke-width="3"/>
+  <line x1="24" y1="616" x2="56" y2="616" stroke="#B7FF00" stroke-width="3"/>
+  <line x1="24" y1="616" x2="24" y2="584" stroke="#B7FF00" stroke-width="3"/>
+  <line x1="616" y1="616" x2="584" y2="616" stroke="#B7FF00" stroke-width="3"/>
+  <line x1="616" y1="616" x2="616" y2="584" stroke="#B7FF00" stroke-width="3"/>
+  <g transform="translate(216, 170)">
+    <path fill="#171B18" stroke="#B7FF00" stroke-width="1.5" d="M109.93.2c-1.91-.14-3.85-.2-5.81-.2-2.45,0-4.87.11-7.27.31h-.02C52.04,4.02,16.74,41.63,16.74,87.38s35.3,83.36,80.1,87.07c2.4.2,4.84.31,7.29.31,1.96,0,3.9-.06,5.81-.2V.2h0ZM29.83,87.38c0-38.51,29.45-70.25,67-73.94v147.86c-37.55-3.68-67-35.43-67-73.92Z"/>
+    <path fill="#171B18" stroke="#F5F7F5" stroke-width="1.5" d="M129.78,3.84v13.85c28.36,10.44,48.63,37.74,48.63,69.7s-20.27,59.24-48.63,69.68v13.86c35.7-11,61.72-44.28,61.72-83.55S165.49,14.82,129.78,3.84Z"/>
+    <rect fill="#B7FF00" x="129.79" y="70.22" width="28.89" height="13.1"/>
+  </g>
+  <text x="320" y="435" text-anchor="middle" fill="#B7FF00" font-family="JetBrainsMono, monospace" font-size="16" letter-spacing="3">[ PLACEHOLDER 02 ]</text>
+  <text x="320" y="470" text-anchor="middle" fill="#F5F7F5" font-family="JetBrainsMono, monospace" font-size="18">PENDING APPROVED PORTRAIT</text>
+  <text x="320" y="505" text-anchor="middle" fill="#A8AEA9" font-family="AbarLowNoEn, sans-serif" font-size="18">تصویر نمونه — در انتظار تصویر تاییدشده</text>
+</svg>

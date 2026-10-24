@@ -1,0 +1,8 @@
+{
+  "name": "Topology Ventures",
+  "description": "Topology Ventures interactive 3D WebGL showcase, portfolio, team, and public goods platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

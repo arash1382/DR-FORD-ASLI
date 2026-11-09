@@ -1530,6 +1530,22 @@ html[lang="fa"] .df-contact-submit {
   cursor: wait;
 }
 
+@keyframes df-contact-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.df-contact-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(8, 10, 9, 0.3);
+  border-top-color: #080A09;
+  border-radius: 50%;
+  animation: df-contact-spin 0.65s linear infinite;
+}
+
 .df-contact-submit__arrow {
   display: inline-flex;
   width: 16px;

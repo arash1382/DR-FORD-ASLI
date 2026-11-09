@@ -8,5 +8,8 @@
     "build": "node server.ts --build",
     "start": "node server.ts",
     "lint": "node server.ts --check"
+  },
+  "dependencies": {
+    "@emailjs/browser": "^5.0.3"
   }
 }

@@ -1078,15 +1078,46 @@ function Contact3DCard({ maxRotation = 8.5, perspective = 1000, containerClassNa
   });
 }
 
+const EMAILJS_SERVICE_ID = "service_2m8aky7";
+const EMAILJS_TEMPLATE_ID = "template_w0b6erv";
+const EMAILJS_PUBLIC_KEY = "NvmaxpVWYFfBCuZot";
+const OFFICIAL_RECIPIENT_EMAIL = "drford.ai.school@gmail.com";
+
+async function sendViaEmailJS(params) {
+  if (typeof window !== "undefined" && window.emailjs && typeof window.emailjs.send === "function") {
+    return await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params, EMAILJS_PUBLIC_KEY);
+  }
+  const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      lib_version: "5.0.3",
+      user_id: EMAILJS_PUBLIC_KEY,
+      service_id: EMAILJS_SERVICE_ID,
+      template_id: EMAILJS_TEMPLATE_ID,
+      template_params: params
+    })
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error("EmailJS status " + res.status + ": " + text);
+  }
+  return { status: res.status, text: "OK" };
+}
+
 function ContactSection() {
   const { lang } = __useDfLang();
   const isFa = lang === "fa";
   const [name, setName] = _e.useState("");
   const [email, setEmail] = _e.useState("");
+  const [subject, setSubject] = _e.useState("");
   const [message, setMessage] = _e.useState("");
+  const [honeypot, setHoneypot] = _e.useState("");
   const [status, setStatus] = _e.useState("idle");
   const [fieldErrors, setFieldErrors] = _e.useState({});
-  const [serverError, setServerError] = _e.useState(null);
+  const [errorMessage, setErrorMessage] = _e.useState(null);
 
   const validate = _e.useCallback(() => {
     const next = {};
@@ -1096,45 +1127,46 @@ function ContactSection() {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       next.email = "invalid";
     }
+    if (!subject.trim()) next.subject = "required";
     if (!message.trim()) next.message = "required";
     setFieldErrors(next);
     return Object.keys(next).length === 0;
-  }, [name, email, message]);
+  }, [name, email, subject, message]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (status === "sending") return;
-    setServerError(null);
+
+    if (honeypot.trim()) {
+      setStatus("success");
+      return;
+    }
+
+    setErrorMessage(null);
     if (!validate()) return;
 
     setStatus("sending");
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json"
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          message: message.trim()
-        })
-      });
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data || data.ok !== true) {
-        setServerError({
-          fa: (data && data.errorFa) || "ارسال پیام در حال حاضر انجام نشد. لطفاً دوباره تلاش کنید.",
-          en: (data && data.errorEn) || "Message delivery could not be completed. Please try again."
-        });
-        setStatus("error");
-        return;
+      const templateParams = {
+        from_name: name.trim(),
+        from_email: email.trim(),
+        reply_to: email.trim(),
+        to_email: OFFICIAL_RECIPIENT_EMAIL,
+        subject: subject.trim(),
+        message: message.trim()
+      };
+
+      const result = await sendViaEmailJS(templateParams);
+      if (result && (result.status === 200 || result.text === "OK")) {
+        setStatus("success");
+      } else {
+        throw new Error("EmailJS response not OK");
       }
-      setStatus("success");
-    } catch (_err) {
-      setServerError({
-        fa: "خطا در برقراری ارتباط با سرور. لطفاً اتصال خود را بررسی کرده و دوباره تلاش کنید.",
-        en: "Network error while connecting to the server. Please check your connection and try again."
+    } catch (err) {
+      console.error("EmailJS submission error:", err);
+      setErrorMessage({
+        fa: "خطایی در ارسال پیام رخ داد. لطفاً دوباره تلاش کنید یا مستقیماً به drford.ai.school@gmail.com ایمیل بزنید.",
+        en: "An error occurred while sending your message. Please try again or email us directly at drford.ai.school@gmail.com."
       });
       setStatus("error");
     }
@@ -1143,9 +1175,11 @@ function ContactSection() {
   const handleReset = () => {
     setName("");
     setEmail("");
+    setSubject("");
     setMessage("");
+    setHoneypot("");
     setFieldErrors({});
-    setServerError(null);
+    setErrorMessage(null);
     setStatus("idle");
   };
 
@@ -1236,7 +1270,7 @@ function ContactSection() {
                             viewBox: "0 0 24 24",
                             fill: "none",
                             stroke: "currentColor",
-                            strokeWidth: "1.8",
+                            strokeWidth: "2",
                             children: V.jsx("path", {
                               strokeLinecap: "round",
                               strokeLinejoin: "round",
@@ -1246,11 +1280,11 @@ function ContactSection() {
                         }),
                         V.jsx("h3", {
                           className: "df-contact-confirm__title",
-                          children: __dfBi("پیام شما با موفقیت دریافت شد.", "Your message has been received.")
+                          children: __dfBi("پیام شما با موفقیت ارسال شد.", "Your message has been sent successfully.")
                         }),
                         V.jsx("p", {
                           className: "df-contact-confirm__subtitle",
-                          children: __dfBi("در اولین فرصت با شما تماس می‌گیریم.", "We'll get back to you as soon as possible.")
+                          children: __dfBi("از تماس شما سپاسگزاریم. به‌زودی با شما تماس خواهیم گرفت.", "Thank you for reaching out. We'll get back to you as soon as possible.")
                         }),
                         V.jsx("button", {
                           type: "button",
@@ -1265,6 +1299,16 @@ function ContactSection() {
                       noValidate: true,
                       className: "df-contact-form",
                       children: [
+                        V.jsx("input", {
+                          type: "text",
+                          name: "_hp_check",
+                          value: honeypot,
+                          onChange: (ev) => setHoneypot(ev.target.value),
+                          tabIndex: -1,
+                          autoComplete: "off",
+                          style: { display: "none" },
+                          "aria-hidden": "true"
+                        }),
                         V.jsxs(Contact3DLayer, {
                           translateZ: 36,
                           className: "df-contact-field",
@@ -1336,6 +1380,38 @@ function ContactSection() {
                           className: "df-contact-field",
                           children: [
                             V.jsx("label", {
+                              htmlFor: "df-contact-subject",
+                              className: "df-contact-label",
+                              children: __dfBi("موضوع پیام", "Subject")
+                            }),
+                            V.jsx("input", {
+                              id: "df-contact-subject",
+                              name: "subject",
+                              type: "text",
+                              required: true,
+                              autoComplete: "off",
+                              disabled: status === "sending",
+                              value: subject,
+                              onChange: (ev) => {
+                                setSubject(ev.target.value);
+                                if (fieldErrors.subject) setFieldErrors((p) => Object.assign({}, p, { subject: undefined }));
+                              },
+                              placeholder: isFa ? "موضوع پیام (مثلاً: مشاوره دوره، همکاری، ...)" : "Message subject",
+                              "aria-invalid": Boolean(fieldErrors.subject),
+                              className: "df-contact-input" + (fieldErrors.subject ? " is-invalid" : "")
+                            }),
+                            fieldErrors.subject && V.jsx("span", {
+                              className: "df-contact-error-text",
+                              role: "alert",
+                              children: __dfBi("لطفاً موضوع پیام خود را وارد کنید.", "Please enter the message subject.")
+                            })
+                          ]
+                        }),
+                        V.jsxs(Contact3DLayer, {
+                          translateZ: 36,
+                          className: "df-contact-field",
+                          children: [
+                            V.jsx("label", {
                               htmlFor: "df-contact-message",
                               className: "df-contact-label",
                               children: __dfBi("پیام", "Message")
@@ -1362,45 +1438,51 @@ function ContactSection() {
                             })
                           ]
                         }),
-                        status === "error" && serverError && V.jsx(Contact3DLayer, {
+                        status === "error" && errorMessage && V.jsx(Contact3DLayer, {
                           translateZ: 40,
                           className: "df-contact-alert",
                           role: "alert",
                           children: V.jsx("p", {
                             className: "df-contact-alert__text",
-                            children: isFa ? serverError.fa : serverError.en
+                            children: isFa ? errorMessage.fa : errorMessage.en
                           })
                         }),
                         V.jsx(Contact3DLayer, {
                           translateZ: 48,
                           className: "df-contact-actions",
-                          children: V.jsxs("button", {
-                            type: "submit",
-                            disabled: status === "sending",
-                            className: "df-contact-submit",
-                            children: [
-                              V.jsx("span", {
-                                children: status === "sending"
-                                  ? __dfBi("در حال ارسال...", "Sending...")
-                                  : __dfBi("ارسال پیام", "Send Message")
-                              }),
-                              V.jsx("span", {
-                                className: "df-contact-submit__arrow",
-                                "aria-hidden": "true",
-                                children: V.jsx("svg", {
-                                  viewBox: "0 0 16 16",
-                                  fill: "none",
-                                  stroke: "currentColor",
-                                  strokeWidth: "1.6",
-                                  children: V.jsx("path", {
-                                    strokeLinecap: "round",
-                                    strokeLinejoin: "round",
-                                    d: "M3.5 8h9m0 0L8.5 4m4 4L8.5 12"
-                                  })
-                                })
+                          children: status === "sending"
+                            ? V.jsxs("button", {
+                                type: "submit",
+                                disabled: true,
+                                className: "df-contact-submit",
+                                children: [
+                                  V.jsx("span", { className: "df-contact-spinner", "aria-hidden": "true" }),
+                                  V.jsx("span", { children: __dfBi("در حال ارسال...", "Sending...") })
+                                ]
                               })
-                            ]
-                          })
+                            : V.jsxs("button", {
+                                type: "submit",
+                                disabled: false,
+                                className: "df-contact-submit",
+                                children: [
+                                  V.jsx("span", { children: __dfBi("ارسال پیام", "Send Message") }),
+                                  V.jsx("span", {
+                                    className: "df-contact-submit__arrow",
+                                    "aria-hidden": "true",
+                                    children: V.jsx("svg", {
+                                      viewBox: "0 0 16 16",
+                                      fill: "none",
+                                      stroke: "currentColor",
+                                      strokeWidth: "1.6",
+                                      children: V.jsx("path", {
+                                        strokeLinecap: "round",
+                                        strokeLinejoin: "round",
+                                        d: "M3.5 8h9m0 0L8.5 4m4 4L8.5 12"
+                                      })
+                                    })
+                                  })
+                                ]
+                              })
                         })
                       ]
                     })

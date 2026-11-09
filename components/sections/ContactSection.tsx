@@ -1,25 +1,34 @@
 "use client";
 
 import * as React from "react";
+import emailjs from "@emailjs/browser";
 import { Contact3DCard, Contact3DLayer } from "../ui/contact-3d-card";
 
 export interface ContactSectionProps {
   lang?: "fa" | "en";
 }
 
+const EMAILJS_SERVICE_ID = "service_2m8aky7";
+const EMAILJS_TEMPLATE_ID = "template_w0b6erv";
+const EMAILJS_PUBLIC_KEY = "NvmaxpVWYFfBCuZot";
+const OFFICIAL_RECIPIENT_EMAIL = "drford.ai.school@gmail.com";
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
+  const [subject, setSubject] = React.useState("");
   const [message, setMessage] = React.useState("");
+  const [honeypot, setHoneypot] = React.useState("");
   const [status, setStatus] = React.useState<"idle" | "sending" | "success" | "error">("idle");
   const [fieldErrors, setFieldErrors] = React.useState<{
     name?: "required";
     email?: "required" | "invalid";
+    subject?: "required";
     message?: "required";
   }>({});
-  const [serverError, setServerError] = React.useState<{
+  const [errorMessage, setErrorMessage] = React.useState<{
     fa: string;
     en: string;
   } | null>(null);
@@ -30,6 +39,7 @@ export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
     const nextErrors: {
       name?: "required";
       email?: "required" | "invalid";
+      subject?: "required";
       message?: "required";
     } = {};
 
@@ -41,57 +51,59 @@ export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
     } else if (!EMAIL_REGEX.test(email.trim())) {
       nextErrors.email = "invalid";
     }
+    if (!subject.trim()) {
+      nextErrors.subject = "required";
+    }
     if (!message.trim()) {
       nextErrors.message = "required";
     }
 
     setFieldErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
-  }, [name, email, message]);
+  }, [name, email, subject, message]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status === "sending") return;
 
-    setServerError(null);
+    // Spam honeypot detection: ignore bots silently
+    if (honeypot.trim()) {
+      setStatus("success");
+      return;
+    }
+
+    setErrorMessage(null);
     if (!validate()) return;
 
     setStatus("sending");
 
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json"
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          message: message.trim()
-        })
-      });
+      const templateParams: Record<string, unknown> = {
+        from_name: name.trim(),
+        from_email: email.trim(),
+        reply_to: email.trim(),
+        to_email: OFFICIAL_RECIPIENT_EMAIL,
+        subject: subject.trim(),
+        message: message.trim()
+      };
 
-      const data = await response.json().catch(() => null);
+      const result = await emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        templateParams,
+        EMAILJS_PUBLIC_KEY
+      );
 
-      if (!response.ok || !data || data.ok !== true) {
-        setServerError({
-          fa:
-            data?.errorFa ||
-            "ارسال پیام در حال حاضر انجام نشد. لطفاً دوباره تلاش کنید.",
-          en:
-            data?.errorEn ||
-            "Message delivery could not be completed. Please try again."
-        });
-        setStatus("error");
-        return;
+      if (result && (result.status === 200 || result.text === "OK")) {
+        setStatus("success");
+      } else {
+        throw new Error("EmailJS response not OK");
       }
-
-      setStatus("success");
-    } catch {
-      setServerError({
-        fa: "خطا در برقراری ارتباط با سرور. لطفاً اتصال خود را بررسی کرده و دوباره تلاش کنید.",
-        en: "Network error while connecting to the server. Please check your connection and try again."
+    } catch (err) {
+      console.error("EmailJS send failed:", err);
+      setErrorMessage({
+        fa: "خطایی در ارسال پیام رخ داد. لطفاً دوباره تلاش کنید یا مستقیماً به drford.ai.school@gmail.com ایمیل بزنید.",
+        en: "An error occurred while sending your message. Please try again or email us directly at drford.ai.school@gmail.com."
       });
       setStatus("error");
     }
@@ -100,9 +112,11 @@ export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
   const handleReset = () => {
     setName("");
     setEmail("");
+    setSubject("");
     setMessage("");
+    setHoneypot("");
     setFieldErrors({});
-    setServerError(null);
+    setErrorMessage(null);
     setStatus("idle");
   };
 
@@ -170,19 +184,19 @@ export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
                 aria-live="polite"
               >
                 <div className="df-contact-confirm__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
                 <h3 className="df-contact-confirm__title">
                   {isFa
-                    ? "پیام شما با موفقیت دریافت شد."
-                    : "Your message has been received."}
+                    ? "پیام شما با موفقیت ارسال شد."
+                    : "Your message has been sent successfully."}
                 </h3>
                 <p className="df-contact-confirm__subtitle">
                   {isFa
-                    ? "در اولین فرصت با شما تماس می‌گیریم."
-                    : "We'll get back to you as soon as possible."}
+                    ? "از تماس شما سپاسگزاریم. به‌زودی با شما تماس خواهیم گرفت."
+                    : "Thank you for reaching out. We'll get back to you as soon as possible."}
                 </p>
                 <button
                   type="button"
@@ -198,6 +212,18 @@ export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
                 noValidate
                 className="df-contact-form"
               >
+                {/* Honeypot field for anti-spam protection */}
+                <input
+                  type="text"
+                  name="_hp_check"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  style={{ display: "none" }}
+                  aria-hidden="true"
+                />
+
                 <Contact3DLayer translateZ={36} className="df-contact-field">
                   <label htmlFor="df-contact-name" className="df-contact-label">
                     {isFa ? "نام" : "Name"}
@@ -265,6 +291,35 @@ export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
                 </Contact3DLayer>
 
                 <Contact3DLayer translateZ={36} className="df-contact-field">
+                  <label htmlFor="df-contact-subject" className="df-contact-label">
+                    {isFa ? "موضوع پیام" : "Subject"}
+                  </label>
+                  <input
+                    id="df-contact-subject"
+                    name="subject"
+                    type="text"
+                    required
+                    autoComplete="off"
+                    disabled={status === "sending"}
+                    value={subject}
+                    onChange={(e) => {
+                      setSubject(e.target.value);
+                      if (fieldErrors.subject) {
+                        setFieldErrors((prev) => ({ ...prev, subject: undefined }));
+                      }
+                    }}
+                    placeholder={isFa ? "موضوع پیام (مثلاً: مشاوره دوره، همکاری، ...)" : "Message subject"}
+                    aria-invalid={Boolean(fieldErrors.subject)}
+                    className={`df-contact-input ${fieldErrors.subject ? "is-invalid" : ""}`}
+                  />
+                  {fieldErrors.subject && (
+                    <span className="df-contact-error-text" role="alert">
+                      {isFa ? "لطفاً موضوع پیام خود را وارد کنید." : "Please enter the message subject."}
+                    </span>
+                  )}
+                </Contact3DLayer>
+
+                <Contact3DLayer translateZ={36} className="df-contact-field">
                   <label htmlFor="df-contact-message" className="df-contact-label">
                     {isFa ? "پیام" : "Message"}
                   </label>
@@ -292,14 +347,14 @@ export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
                   )}
                 </Contact3DLayer>
 
-                {status === "error" && serverError && (
+                {status === "error" && errorMessage && (
                   <Contact3DLayer
                     translateZ={40}
                     className="df-contact-alert"
                     role="alert"
                   >
                     <p className="df-contact-alert__text">
-                      {isFa ? serverError.fa : serverError.en}
+                      {isFa ? errorMessage.fa : errorMessage.en}
                     </p>
                   </Contact3DLayer>
                 )}
@@ -310,24 +365,25 @@ export default function ContactSection({ lang = "fa" }: ContactSectionProps) {
                     disabled={status === "sending"}
                     className="df-contact-submit"
                   >
-                    <span>
-                      {status === "sending"
-                        ? isFa
-                          ? "در حال ارسال..."
-                          : "Sending..."
-                        : isFa
-                          ? "ارسال پیام"
-                          : "Send Message"}
-                    </span>
-                    <span className="df-contact-submit__arrow" aria-hidden="true">
-                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M3.5 8h9m0 0L8.5 4m4 4L8.5 12"
-                        />
-                      </svg>
-                    </span>
+                    {status === "sending" ? (
+                      <>
+                        <span className="df-contact-spinner" aria-hidden="true" />
+                        <span>{isFa ? "در حال ارسال..." : "Sending..."}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>{isFa ? "ارسال پیام" : "Send Message"}</span>
+                        <span className="df-contact-submit__arrow" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M3.5 8h9m0 0L8.5 4m4 4L8.5 12"
+                            />
+                          </svg>
+                        </span>
+                      </>
+                    )}
                   </button>
                 </Contact3DLayer>
               </form>
